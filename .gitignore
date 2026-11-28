@@ -33,8 +33,9 @@ go.work.sum
 # .idea/
 # .vscode/
 
-/config
-storage
+/config/*
+!/config/*.yml.example
+/storage
 local.yml
 
 # Git Auto Commit Generator learned data

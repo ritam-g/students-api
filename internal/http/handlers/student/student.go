@@ -9,11 +9,12 @@ import (
 	"net/http"
 
 	"github.com/go-playground/validator/v10"
+	"github.com/ritam-g/students-api/internal/storage"
 	"github.com/ritam-g/students-api/internal/types"
 	"github.com/ritam-g/students-api/internal/utils/response"
 )
 
-func New() http.HandlerFunc {
+func New(storage storage.Storage) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var stu types.Stuendt
 
@@ -36,6 +37,16 @@ func New() http.HandlerFunc {
 			return
 		}
 
-		response.WriteJson(w, http.StatusCreated, map[string]string{"success": "ok"})
+		lastId, err := storage.CreateStudent(
+			stu.Name,
+			stu.Email,
+			stu.Age,
+		)
+		slog.Info("user created sucessful ly ",slog.String("use rId",fmt.Sprint(lastId)))
+		 if  err!=nil {
+			response.WriteJson(w,http.StatusInternalServerError,err)
+		}
+
+		response.WriteJson(w, http.StatusCreated, map[string]int64{"id": lastId})
 	}
 }

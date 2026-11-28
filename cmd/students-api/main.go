@@ -11,8 +11,9 @@ import (
 	"syscall"
 	"time"
 
-	config "github.com/ritam-g/students-api/internal"
+	config "github.com/ritam-g/students-api/internal/config"
 	"github.com/ritam-g/students-api/internal/http/handlers/student"
+	"github.com/ritam-g/students-api/internal/storage/sqlite"
 )
 
 func main() {
@@ -20,10 +21,17 @@ func main() {
 
 	cfg := config.MustLoad()
 	//db setup
+	storage,err:= sqlite.New(cfg)
+	if err != nil {
+		log.Fatal("failed to initialize storage", err.Error())
+		return
+	}
+
+	slog.Info("storage initialized successfully ",slog.String("Storage path",cfg.StoragePath),slog.String("version","1.0.0"))
 	//router setup
 	router := http.NewServeMux()
 
-	router.HandleFunc("POST /api/student", student.New())
+	router.HandleFunc("POST /api/student", student.New(storage))
 	// server setup
 
 	server := http.Server{
@@ -49,7 +57,7 @@ func main() {
 
 	ctx,cancel:=context.WithTimeout(context.Background(),5*time.Second)
 	defer cancel()
-	err:= server.Shutdown(ctx)
+	err = server.Shutdown(ctx)
 
 	if err!= nil{
 		slog.Error("faild to shutdown server ",slog.String("Error ",err.Error()))
