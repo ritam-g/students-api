@@ -1,6 +1,8 @@
 package storage
 
-type Storage interface {
+import "github.com/ritam-g/students-api/internal/types"
 
-	CreateStudent(name string, email string , age int) (int64, error)
+type Storage interface {
+	CreateStudent(name string, email string, age int) (int64, error)
+	GetStudentById(id int64) (types.Stuendt, error)
 }

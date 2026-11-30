@@ -2,10 +2,12 @@ package sqlite
 
 import (
 	"database/sql"
+	"fmt"
 	"os"
 	"path/filepath"
 
 	"github.com/ritam-g/students-api/internal/config"
+	"github.com/ritam-g/students-api/internal/types"
 	_ "modernc.org/sqlite"
 )
 
@@ -64,4 +66,37 @@ func (s *Sqlite) CreateStudent(name string, email string, age int) (int64, error
 	}
 
 	return id, nil
+}
+
+
+
+func (s *Sqlite) GetStudentById(id int64) (types.Stuendt, error) {
+	stmt, err := s.Db.Prepare(`
+		SELECT id, name, age, email
+		FROM students
+		WHERE id = ?
+		LIMIT 1
+	`)
+	if err != nil {
+		return types.Stuendt{}, err
+	}
+	defer stmt.Close()
+
+	var stu types.Stuendt
+
+	err = stmt.QueryRow(id).Scan(
+		&stu.Id,
+		&stu.Name,
+		&stu.Age,
+		&stu.Email,
+	)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return types.Stuendt{}, fmt.Errorf("student with id %d not found", id)
+		}
+
+		return types.Stuendt{}, fmt.Errorf("query error: %w", err)
+	}
+
+	return stu, nil
 }
