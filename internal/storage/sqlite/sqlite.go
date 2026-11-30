@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"github.com/ritam-g/students-api/internal/config"
+	"github.com/ritam-g/students-api/internal/storage"
 	"github.com/ritam-g/students-api/internal/types"
 	_ "modernc.org/sqlite"
 )
@@ -92,7 +93,7 @@ func (s *Sqlite) GetStudentById(id int64) (types.Stuendt, error) {
 	)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return types.Stuendt{}, fmt.Errorf("student with id %d not found", id)
+			return types.Stuendt{}, fmt.Errorf("student with id %d: %w", id, storage.ErrStudentNotFound)
 		}
 
 		return types.Stuendt{}, fmt.Errorf("query error: %w", err)
@@ -101,10 +102,8 @@ func (s *Sqlite) GetStudentById(id int64) (types.Stuendt, error) {
 	return stu, nil
 }
 
-
 func (s *Sqlite) GetStudents() ([]types.Stuendt, error) {
-
-	stmt,err := s.Db.Prepare(`
+	stmt, err := s.Db.Prepare(`
 		SELECT id, name, age, email
 		FROM students
 	`)
@@ -117,13 +116,6 @@ func (s *Sqlite) GetStudents() ([]types.Stuendt, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	rows,err= stmt.Query()
-	if err != nil {
-		return nil, err
-	}
-
 	defer rows.Close()
 
 	var students []types.Stuendt
@@ -143,7 +135,64 @@ func (s *Sqlite) GetStudents() ([]types.Stuendt, error) {
 	}
 
 	return students, nil
+}
 
+// UpdateStudent updates an existing student by id and returns the updated record.
+func (s *Sqlite) UpdateStudent(id int64, name string, email string, age int) (types.Stuendt, error) {
+	stmt, err := s.Db.Prepare(`
+		UPDATE students
+		SET name = ?, email = ?, age = ?
+		WHERE id = ?
+	`)
+	if err != nil {
+		return types.Stuendt{}, err
+	}
+	defer stmt.Close()
 
+	res, err := stmt.Exec(name, email, age, id)
+	if err != nil {
+		return types.Stuendt{}, err
+	}
 
+	rowsAffected, err := res.RowsAffected()
+	if err != nil {
+		return types.Stuendt{}, err
+	}
+	if rowsAffected == 0 {
+		return types.Stuendt{}, fmt.Errorf("student with id %d: %w", id, storage.ErrStudentNotFound)
+	}
+
+	return types.Stuendt{
+		Id:    id,
+		Name:  name,
+		Email: email,
+		Age:   age,
+	}, nil
+}
+
+// DeleteStudent deletes a student by id and returns the deleted id.
+func (s *Sqlite) DeleteStudent(id int64) (int64, error) {
+	stmt, err := s.Db.Prepare(`
+		DELETE FROM students
+		WHERE id = ?
+	`)
+	if err != nil {
+		return 0, err
+	}
+	defer stmt.Close()
+
+	res, err := stmt.Exec(id)
+	if err != nil {
+		return 0, err
+	}
+
+	rowsAffected, err := res.RowsAffected()
+	if err != nil {
+		return 0, err
+	}
+	if rowsAffected == 0 {
+		return 0, fmt.Errorf("student with id %d: %w", id, storage.ErrStudentNotFound)
+	}
+
+	return id, nil
 }
