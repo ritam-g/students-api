@@ -100,3 +100,50 @@ func (s *Sqlite) GetStudentById(id int64) (types.Stuendt, error) {
 
 	return stu, nil
 }
+
+
+func (s *Sqlite) GetStudents() ([]types.Stuendt, error) {
+
+	stmt,err := s.Db.Prepare(`
+		SELECT id, name, age, email
+		FROM students
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer stmt.Close()
+
+	rows, err := stmt.Query()
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	rows,err= stmt.Query()
+	if err != nil {
+		return nil, err
+	}
+
+	defer rows.Close()
+
+	var students []types.Stuendt
+
+	for rows.Next() {
+		var stu types.Stuendt
+		err := rows.Scan(
+			&stu.Id,
+			&stu.Name,
+			&stu.Age,
+			&stu.Email,
+		)
+		if err != nil {
+			return nil, err
+		}
+		students = append(students, stu)
+	}
+
+	return students, nil
+
+
+
+}
